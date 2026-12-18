@@ -71,7 +71,7 @@ Feed it a list of store URLs and get one shareable leaderboard — the headline 
 python -m agentiqa.batch stores.txt -o RESULTS.md
 ```
 
-`stores.txt` is one URL per line (see [stores.example.txt](stores.example.txt)). Output `RESULTS.md`:
+`stores.txt` is one URL per line (see [stores.example.txt](stores.example.txt)). `RESULTS.md` looks like this (made-up numbers to show the format, not a real benchmark):
 
 ```
 ## 68% of stores dead-ended the agent before checkout.
@@ -81,7 +81,7 @@ python -m agentiqa.batch stores.txt -o RESULTS.md
 - Reached checkout: 32%
 ```
 
-Same safety rules apply to every store: no payment data, no accounts, no order submitted.
+The same [safety rules](#safety) apply to every store.
 
 ## How it works
 
@@ -90,11 +90,16 @@ Two independent layers:
 1. **Static checks** (stdlib only, no key) — robots.txt allows agent user-agents (`Claude-User`, `ChatGPT-User`, `OAI-SearchBot`, `PerplexityBot`), JSON-LD `Product`/`Offer`/`ItemList`, OpenGraph tags, `sitemap.xml`.
 2. **Live shopper agent** — Claude reads a text snapshot of each page (interactive elements indexed by id) and drives the browser with `click` / `type_text` / `goto`, recording funnel milestones. No screenshots, no vision — pure DOM text, which is roughly what an agent shopper actually sees.
 
-## Safety (enforced in code, not just the prompt)
+## Safety
 
-- **Never enters payment data.** Payment-looking fields (card, CVV, expiry…) are refused by a code guard before any keystroke — not left to the model's judgment.
-- **Never creates accounts or logs in.**
-- **Never submits a final order.** Stops at the checkout page.
+Enforced in code:
+
+- **Payment fields.** The agent's typing tool refuses any field whose name, id, autocomplete, placeholder or aria-label looks like payment data (card, CVV, expiry…). The match is a pattern, so an unusually named field could get past it.
+
+Instructed in the prompt only, with no code check:
+
+- **No accounts.** The agent is told never to create an account or log in.
+- **No final order.** The agent is told to stop at the checkout page. No code blocks a click on a "Place order" button, so use a test store or a test payment mode, especially if the store offers cash on delivery.
 
 ## Test
 
